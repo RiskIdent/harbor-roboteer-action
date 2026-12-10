@@ -17621,11 +17621,11 @@ async function main() {
 			const harborHostname = new URL(input.harborUrl).hostname;
 			if (input.setupDockerAuth) {
 				info(`Adding auth for '${harborHostname}' to ~/.docker/config.json`);
-				setupDockerAuth(harborHostname, basicAuth);
+				await setupDockerAuth(harborHostname, basicAuth);
 			}
 			if (input.setupHelmAuth) {
 				info(`Adding auth for '${harborHostname}' to ~/.config/helm/registry/config.json`);
-				setupHelmAuth(harborHostname, basicAuth);
+				await setupHelmAuth(harborHostname, basicAuth);
 			}
 			info(`Testing credentials against '${input.harborUrl}'`);
 			await testRegistryLogin({
