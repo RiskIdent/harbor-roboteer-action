@@ -17409,13 +17409,13 @@ function getIDToken(aud) {
 }
 // src/util/auth-setup.ts
 async function setupDockerAuth(host, basicAuth) {
-	injectDockerAuthIntoFile(path.join(os.homedir(), ".docker", "config.json"), {
+	await injectDockerAuthIntoFile(path.join(os.homedir(), ".docker", "config.json"), {
 		host,
 		basicAuth
 	});
 }
 async function setupHelmAuth(host, basicAuth) {
-	injectDockerAuthIntoFile(path.join(os.homedir(), ".config", "helm", "registry", "config.json"), {
+	await injectDockerAuthIntoFile(path.join(os.homedir(), ".config", "helm", "registry", "config.json"), {
 		host,
 		basicAuth
 	});
@@ -17431,8 +17431,9 @@ function injectDockerAuth(previousFile, auth) {
 	return previousFile;
 }
 async function tryReadJsonFile(file) {
-	if (!(await tryReadFile(file)).trim()) return null;
-	return JSON.parse(file);
+	const content = (await tryReadFile(file)).trim();
+	if (!content) return null;
+	return JSON.parse(content);
 }
 async function tryReadFile(file) {
 	try {
@@ -17590,12 +17591,12 @@ async function main() {
 		if (input.setupDockerAuth) {
 			const harborHostname = new URL(input.harborUrl).hostname;
 			info(`Adding auth for '${harborHostname}' to ~/.docker/config.json`);
-			setupDockerAuth(harborHostname, basicAuth);
+			await setupDockerAuth(harborHostname, basicAuth);
 		}
 		if (input.setupHelmAuth) {
 			const harborHostname = new URL(input.harborUrl).hostname;
 			info(`Adding auth for '${harborHostname}' to ~/.config/helm/registry/config.json`);
-			setupHelmAuth(harborHostname, basicAuth);
+			await setupHelmAuth(harborHostname, basicAuth);
 		}
 	} catch (e) {
 		setFailed(`${e}`);

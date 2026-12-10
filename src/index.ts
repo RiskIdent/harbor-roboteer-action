@@ -56,12 +56,12 @@ async function main() {
     if (input.setupDockerAuth) {
       const harborHostname = new URL(input.harborUrl).hostname;
       core.info(`Adding auth for '${harborHostname}' to ~/.docker/config.json`);
-      setupDockerAuth(harborHostname, basicAuth);
+      await setupDockerAuth(harborHostname, basicAuth);
     }
     if (input.setupHelmAuth) {
       const harborHostname = new URL(input.harborUrl).hostname;
       core.info(`Adding auth for '${harborHostname}' to ~/.config/helm/registry/config.json`);
-      setupHelmAuth(harborHostname, basicAuth);
+      await setupHelmAuth(harborHostname, basicAuth);
     }
   } catch (e) {
     core.setFailed(`${e}`);

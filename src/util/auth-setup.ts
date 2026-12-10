@@ -5,12 +5,12 @@ import * as path from "path";
 
 export async function setupDockerAuth(host: string, basicAuth: string) {
   const dockerConfig = path.join(os.homedir(), ".docker", "config.json");
-  injectDockerAuthIntoFile(dockerConfig, {host, basicAuth});
+  await injectDockerAuthIntoFile(dockerConfig, {host, basicAuth});
 }
 
 export async function setupHelmAuth(host: string, basicAuth: string) {
   const helmConfig = path.join(os.homedir(), ".config", "helm", "registry", "config.json");
-  injectDockerAuthIntoFile(helmConfig, {host, basicAuth});
+  await injectDockerAuthIntoFile(helmConfig, {host, basicAuth});
 }
 
 async function injectDockerAuthIntoFile(file: string, auth: {host: string; basicAuth: string}): Promise<void> {
@@ -37,7 +37,7 @@ async function tryReadJsonFile(file: string): Promise<any | null> {
   if (!content) {
     return null;
   }
-  return JSON.parse(file);
+  return JSON.parse(content);
 }
 
 async function tryReadFile(file: string): Promise<string> {
