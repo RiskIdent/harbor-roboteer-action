@@ -81,9 +81,11 @@ export function deleteRobotAccount(opts: {deleteToken: string; robotId: number; 
 
 // Same check as `docker login` and `helm registry login`
 export function testRegistryLogin(opts: {harborUrl: string; username: string; password: string}): Promise<void> {
-  const http = new httpm.HttpClient("harbor-login-action", [
-    new am.BasicCredentialHandler(opts.username, opts.password),
-  ]);
+  const http = new httpm.HttpClient(
+    "harbor-login-action",
+    [new am.BasicCredentialHandler(opts.username, opts.password)],
+    {allowRedirects: false},
+  );
 
   return retry(async () => {
     const resp = await http.get(new URL("/v2/", opts.harborUrl).toString());
