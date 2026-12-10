@@ -79,6 +79,25 @@ export function deleteRobotAccount(opts: {deleteToken: string; robotId: number; 
   });
 }
 
+// Same check as `docker login` and `helm registry login`
+export function testRegistryLogin(opts: {harborUrl: string; username: string; password: string}): Promise<void> {
+  const http = new httpm.HttpClient("harbor-login-action", [
+    new am.BasicCredentialHandler(opts.username, opts.password),
+  ]);
+
+  return retry(async () => {
+    const resp = await http.get(new URL("/v2/", opts.harborUrl).toString());
+    const body = await resp.readBody();
+    const statusCode = resp.message.statusCode ?? 0;
+    if (statusCode < 200 || statusCode >= 300) {
+      const mimeType = contentMimeType(resp.message.headers[httpm.Headers.ContentType]);
+      throw new Error(
+        `Failed to log in to registry. HTTP status ${statusCode} ${resp.message.statusMessage ?? "unknown"}, response body: ${errorFromBody(body, mimeType)}`,
+      );
+    }
+  });
+}
+
 export function errorFromBody(body: string, mimeType: string): string {
   switch (mimeType) {
     case "text/html":
