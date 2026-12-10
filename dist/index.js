@@ -17491,7 +17491,7 @@ function deleteRobotAccount(opts) {
 	});
 }
 function testRegistryLogin(opts) {
-	const http = new HttpClient("harbor-login-action", [new BasicCredentialHandler(opts.username, opts.password)]);
+	const http = new HttpClient("harbor-login-action", [new BasicCredentialHandler(opts.username, opts.password)], { allowRedirects: false });
 	return retry(async () => {
 		const resp = await http.get(new URL("/v2/", opts.harborUrl).toString());
 		const body = await resp.readBody();
