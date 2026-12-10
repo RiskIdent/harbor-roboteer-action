@@ -1,16 +1,16 @@
+import * as fs from "node:fs/promises";
+import * as os from "node:os";
+import * as path from "node:path";
 import * as io from "@actions/io";
-import * as fs from "fs/promises";
-import * as os from "os";
-import * as path from "path";
 
 export async function setupDockerAuth(host: string, basicAuth: string) {
   const dockerConfig = path.join(os.homedir(), ".docker", "config.json");
-  injectDockerAuthIntoFile(dockerConfig, {host, basicAuth});
+  await injectDockerAuthIntoFile(dockerConfig, {host, basicAuth});
 }
 
 export async function setupHelmAuth(host: string, basicAuth: string) {
   const helmConfig = path.join(os.homedir(), ".config", "helm", "registry", "config.json");
-  injectDockerAuthIntoFile(helmConfig, {host, basicAuth});
+  await injectDockerAuthIntoFile(helmConfig, {host, basicAuth});
 }
 
 async function injectDockerAuthIntoFile(file: string, auth: {host: string; basicAuth: string}): Promise<void> {
@@ -19,20 +19,25 @@ async function injectDockerAuthIntoFile(file: string, auth: {host: string; basic
   await writeJsonFile(file, injectDockerAuth(dockerConfig, auth));
 }
 
+type DockerConfig = {auths?: Record<string, unknown>; [key: string]: unknown};
+
 export function injectDockerAuth(
-  previousFile: any | null,
+  previousFile: unknown,
   auth: {
     host: string;
     basicAuth: string;
   },
-): object {
-  previousFile = !previousFile || Array.isArray(previousFile) ? {} : previousFile;
-  previousFile.auths = previousFile.auths || {};
-  previousFile.auths[auth.host] = {auth: auth.basicAuth};
-  return previousFile;
+): DockerConfig {
+  const config: DockerConfig =
+    previousFile && typeof previousFile === "object" && !Array.isArray(previousFile)
+      ? (previousFile as DockerConfig)
+      : {};
+  config.auths = config.auths || {};
+  config.auths[auth.host] = {auth: auth.basicAuth};
+  return config;
 }
 
-async function tryReadJsonFile(file: string): Promise<any | null> {
+async function tryReadJsonFile(file: string): Promise<unknown> {
   const content = (await tryReadFile(file)).trim();
   if (!content) {
     return null;
@@ -48,6 +53,6 @@ async function tryReadFile(file: string): Promise<string> {
   }
 }
 
-function writeJsonFile(file: string, data: any): Promise<void> {
+function writeJsonFile(file: string, data: unknown): Promise<void> {
   return fs.writeFile(file, JSON.stringify(data, null, 2));
 }
