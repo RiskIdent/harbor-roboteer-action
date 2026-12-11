@@ -4,7 +4,7 @@ import {createRobotAccount, deleteRobotAccount, testRegistryLogin} from "./util/
 import {addCleanupState, getCleanupStates, isPost} from "./util/state-helpers";
 
 interface Inputs {
-  harborUrl: string;
+  url: string;
   roboteerUrl: string;
   robotName: string;
   setupDockerAuth: boolean;
@@ -13,14 +13,14 @@ interface Inputs {
 }
 
 function getInput(): Inputs {
-  const harborUrl = core.getInput("harbor-url", {required: true});
+  const url = core.getInput("url", {required: true});
   return {
-    harborUrl: harborUrl,
-    roboteerUrl: core.getInput("roboteer-url") || harborUrl,
+    url: url,
+    roboteerUrl: core.getInput("roboteer-url") || url,
     robotName: core.getInput("robot-name") || "",
     setupDockerAuth: core.getBooleanInput("setup-docker-auth"),
     setupHelmAuth: core.getBooleanInput("setup-helm-auth"),
-    audience: core.getInput("audience") || "harbor-roboteer",
+    audience: core.getInput("audience") || "roboteer",
   };
 }
 
@@ -54,18 +54,18 @@ async function main() {
     addCleanupState({deleteToken: resp.deleteToken, robotId: resp.robot.id});
 
     if (input.setupDockerAuth || input.setupHelmAuth) {
-      const harborHostname = new URL(input.harborUrl).hostname;
+      const hostname = new URL(input.url).hostname;
       if (input.setupDockerAuth) {
-        core.info(`Adding auth for '${harborHostname}' to ~/.docker/config.json`);
-        await setupDockerAuth(harborHostname, basicAuth);
+        core.info(`Adding auth for '${hostname}' to ~/.docker/config.json`);
+        await setupDockerAuth(hostname, basicAuth);
       }
       if (input.setupHelmAuth) {
-        core.info(`Adding auth for '${harborHostname}' to ~/.config/helm/registry/config.json`);
-        await setupHelmAuth(harborHostname, basicAuth);
+        core.info(`Adding auth for '${hostname}' to ~/.config/helm/registry/config.json`);
+        await setupHelmAuth(hostname, basicAuth);
       }
-      core.info(`Testing credentials against '${input.harborUrl}'`);
+      core.info(`Testing credentials against '${input.url}'`);
       await testRegistryLogin({
-        harborUrl: input.harborUrl,
+        url: input.url,
         username: resp.robot.username,
         password: resp.robot.password,
       });

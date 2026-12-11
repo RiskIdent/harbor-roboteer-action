@@ -1,7 +1,7 @@
-# harbor-roboteer GitHub Action
+# roboteer GitHub Action
 
-GitHub Action to create a Harbor robot account using GitHub OIDC via
-[harbor-roboteer](https://github.com/RiskIdent/harbor-roboteer).
+GitHub Action to create a robot account using GitHub OIDC in services like Harbor
+via [roboteer](https://github.com/RiskIdent/roboteer).
 
 ## Usage
 
@@ -18,9 +18,9 @@ jobs:
 
     steps:
       - name: Login to Harbor
-        uses: RiskIdent/harbor-roboteer-action@v1
+        uses: RiskIdent/roboteer-action@v2
         with:
-          harbor-url: https://harbor.example.com
+          url: https://harbor.example.com
           setup-docker-auth: true
 
       - name: Try pull image

@@ -17467,14 +17467,14 @@ function writeJsonFile(file, data) {
 }
 // src/util/roboteer.ts
 function createRobotAccount(opts) {
-	const http = new HttpClient("harbor-login-action", [new BearerCredentialHandler(opts.jwt)]);
+	const http = new HttpClient("roboteer-action", [new BearerCredentialHandler(opts.jwt)]);
 	return retry(async () => {
 		const resp = await http.post(new URL("api/roboteer/v1/robot", opts.roboteerUrl).toString(), JSON.stringify({ name: opts.robotName }, null, 2));
 		const body = await resp.readBody();
 		const statusCode = resp.message.statusCode ?? 0;
 		const mimeType = contentMimeType(resp.message.headers[Headers.ContentType]);
-		if (mimeType === "text/html") throw new Error(`Expected ${MediaTypes.ApplicationJson} response, but got HTML response.\n\nWe are probably talking to Harbor when we should be talking to harbor-roboteer. The harbor-roboteer server will never respond with HTML.`);
-		if (statusCode < 200 || statusCode >= 300) throw new Error(`Failed to create robot account. HTTP status ${statusCode} ${resp.message.statusMessage ?? "unknown"}, response body: ${errorFromBody(body, mimeType)}\n\nSee the logs on harbor-roboteer for more information, or contact your system administrators.`);
+		if (mimeType === "text/html") throw new Error(`Expected ${MediaTypes.ApplicationJson} response, but got HTML response.\n\nWe are probably talking to Harbor or some other service when we should be talking to roboteer. The roboteer server will never respond with HTML.`);
+		if (statusCode < 200 || statusCode >= 300) throw new Error(`Failed to create robot account. HTTP status ${statusCode} ${resp.message.statusMessage ?? "unknown"}, response body: ${errorFromBody(body, mimeType)}\n\nSee the logs on roboteer for more information, or contact your system administrators.`);
 		if (mimeType !== MediaTypes.ApplicationJson) throw new Error(`Expected ${MediaTypes.ApplicationJson} response, but got ${mimeType || "none"}`);
 		const obj = JSON.parse(body);
 		if (!obj.deleteToken || !obj.robot?.id || !obj.robot.username || !obj.robot.password) throw new Error(`Incomplete response. Missing fields`);
@@ -17482,21 +17482,21 @@ function createRobotAccount(opts) {
 	});
 }
 function deleteRobotAccount(opts) {
-	const http = new HttpClient("harbor-login-action", [new BearerCredentialHandler(opts.deleteToken)]);
+	const http = new HttpClient("roboteer-action", [new BearerCredentialHandler(opts.deleteToken)]);
 	return retry(async () => {
 		const resp = await http.del(new URL(`api/roboteer/v1/robot?robot_id=${encodeURIComponent(opts.robotId)}`, opts.roboteerUrl).toString());
 		const body = await resp.readBody();
 		const statusCode = resp.message.statusCode ?? 0;
 		const mimeType = contentMimeType(resp.message.headers[Headers.ContentType]);
-		if (mimeType === "text/html") throw new Error(`Expected ${MediaTypes.ApplicationJson} response, but got HTML response.\n\nWe are probably talking to Harbor when we should be talking to harbor-roboteer. The harbor-roboteer server will never respond with HTML.`);
+		if (mimeType === "text/html") throw new Error(`Expected ${MediaTypes.ApplicationJson} response, but got HTML response.\n\nWe are probably talking to Harbor or some other service when we should be talking to roboteer. The roboteer server will never respond with HTML.`);
 		if (statusCode < 200 || statusCode >= 300) throw new Error(`Failed to delete robot account. HTTP status ${statusCode} ${resp.message.statusMessage ?? "unknown"}, response body: ${errorFromBody(body, mimeType)}`);
 		if (statusCode !== 204) warning(`Expected HTTP status 204 No Content when deleting robot account, but got ${resp.message.statusCode} ${resp.message.statusMessage}`);
 	});
 }
 function testRegistryLogin(opts) {
-	const http = new HttpClient("harbor-login-action", [new BasicCredentialHandler(opts.username, opts.password)], { allowRedirects: false });
+	const http = new HttpClient("roboteer-action", [new BasicCredentialHandler(opts.username, opts.password)], { allowRedirects: false });
 	return retry(async () => {
-		const resp = await http.get(new URL("/v2/", opts.harborUrl).toString());
+		const resp = await http.get(new URL("/v2/", opts.url).toString());
 		const body = await resp.readBody();
 		const statusCode = resp.message.statusCode ?? 0;
 		if (statusCode < 200 || statusCode >= 300) {
@@ -17556,7 +17556,7 @@ function sleep(milliseconds) {
 	});
 }
 // src/util/state-helpers.ts
-const CLEANUP_STATE_KEY = "harbor-roboteer-cleanup";
+const CLEANUP_STATE_KEY = "roboteer-action-cleanup";
 /**
 * Indicates whether the POST action is running
 */
@@ -17586,14 +17586,14 @@ function getCleanupStates() {
 }
 // src/index.ts
 function getInput() {
-	const harborUrl = getInput$1("harbor-url", { required: true });
+	const url = getInput$1("url", { required: true });
 	return {
-		harborUrl,
-		roboteerUrl: getInput$1("roboteer-url") || harborUrl,
+		url,
+		roboteerUrl: getInput$1("roboteer-url") || url,
 		robotName: getInput$1("robot-name") || "",
 		setupDockerAuth: getBooleanInput("setup-docker-auth"),
 		setupHelmAuth: getBooleanInput("setup-helm-auth"),
-		audience: getInput$1("audience") || "harbor-roboteer"
+		audience: getInput$1("audience") || "roboteer"
 	};
 }
 async function main() {
@@ -17621,18 +17621,18 @@ async function main() {
 			robotId: resp.robot.id
 		});
 		if (input.setupDockerAuth || input.setupHelmAuth) {
-			const harborHostname = new URL(input.harborUrl).hostname;
+			const hostname = new URL(input.url).hostname;
 			if (input.setupDockerAuth) {
-				info(`Adding auth for '${harborHostname}' to ~/.docker/config.json`);
-				await setupDockerAuth(harborHostname, basicAuth);
+				info(`Adding auth for '${hostname}' to ~/.docker/config.json`);
+				await setupDockerAuth(hostname, basicAuth);
 			}
 			if (input.setupHelmAuth) {
-				info(`Adding auth for '${harborHostname}' to ~/.config/helm/registry/config.json`);
-				await setupHelmAuth(harborHostname, basicAuth);
+				info(`Adding auth for '${hostname}' to ~/.config/helm/registry/config.json`);
+				await setupHelmAuth(hostname, basicAuth);
 			}
-			info(`Testing credentials against '${input.harborUrl}'`);
+			info(`Testing credentials against '${input.url}'`);
 			await testRegistryLogin({
-				harborUrl: input.harborUrl,
+				url: input.url,
 				username: resp.robot.username,
 				password: resp.robot.password
 			});

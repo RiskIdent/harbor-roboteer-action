@@ -1,5 +1,5 @@
 {
-  "name": "harbor-roboteer-action",
+  "name": "roboteer-action",
   "version": "1.0.0",
   "main": "src/main.ts",
   "keywords": [],

@@ -1,17 +1,17 @@
-name: harbor-login-action
-description: Login to Harbor
+name: roboteer-action
+description: Log in via Roboteer
 author: Platform team
 inputs:
-  harbor-url:
-    description: "Base URL of Harbor server. Example: https://harbor.example.com"
+  url:
+    description: "Base URL, used when setting up credentials to talk to your Harbor/other server. Example: https://harbor.example.com"
     required: true
 
   roboteer-url:
-    description: "Base URL of harbor-roboteer server. Defaults to same as harbor-url (assuming you run harbor-roboteer on the same host as Harbor, behind a reverse proxy)"
+    description: "Base URL of roboteer server. Defaults to same as url (assuming you run roboteer on the same host as your services like Harbor, behind a reverse proxy)"
     default: ""
 
   robot-name:
-    description: "Harbor robot account base name. Defaults to OIDC token's `sub` claim. Will get truncated and normalized by harbor-roboteer. E.g with robot-name: 'Hello World!', then final name will be 'robot$hello-world-########' (where ######## is a random suffix)"
+    description: "Robot account base name. Defaults to OIDC token's `sub` claim. Will get truncated and normalized by roboteer. E.g with robot-name: 'Hello World!', then final name will be 'robot$hello-world-########' (where ######## is a random suffix)"
     default: ""
 
   setup-docker-auth:
@@ -23,8 +23,8 @@ inputs:
     default: "false"
 
   audience:
-    description: JWT audience. Must match the 'harbor-roboteer serve --oidc-audience=...' flag value.
-    default: harbor-roboteer
+    description: JWT audience. Must match the 'roboteer serve --oidc-audience=...' flag value.
+    default: roboteer
 
 outputs:
   username:

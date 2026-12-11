@@ -16,7 +16,7 @@ export function createRobotAccount(opts: {
   roboteerUrl: string;
   robotName: string;
 }): Promise<CreateResponse> {
-  const http = new httpm.HttpClient("harbor-login-action", [new am.BearerCredentialHandler(opts.jwt)]);
+  const http = new httpm.HttpClient("roboteer-action", [new am.BearerCredentialHandler(opts.jwt)]);
 
   return retry(async () => {
     const resp = await http.post(
@@ -29,12 +29,12 @@ export function createRobotAccount(opts: {
     const mimeType = contentMimeType(resp.message.headers[httpm.Headers.ContentType]);
     if (mimeType === "text/html") {
       throw new Error(
-        `Expected ${httpm.MediaTypes.ApplicationJson} response, but got HTML response.\n\nWe are probably talking to Harbor when we should be talking to harbor-roboteer. The harbor-roboteer server will never respond with HTML.`,
+        `Expected ${httpm.MediaTypes.ApplicationJson} response, but got HTML response.\n\nWe are probably talking to Harbor or some other service when we should be talking to roboteer. The roboteer server will never respond with HTML.`,
       );
     }
     if (statusCode < 200 || statusCode >= 300) {
       throw new Error(
-        `Failed to create robot account. HTTP status ${statusCode} ${resp.message.statusMessage ?? "unknown"}, response body: ${errorFromBody(body, mimeType)}\n\nSee the logs on harbor-roboteer for more information, or contact your system administrators.`,
+        `Failed to create robot account. HTTP status ${statusCode} ${resp.message.statusMessage ?? "unknown"}, response body: ${errorFromBody(body, mimeType)}\n\nSee the logs on roboteer for more information, or contact your system administrators.`,
       );
     }
     if (mimeType !== httpm.MediaTypes.ApplicationJson) {
@@ -51,7 +51,7 @@ export function createRobotAccount(opts: {
 }
 
 export function deleteRobotAccount(opts: {deleteToken: string; robotId: number; roboteerUrl: string}): Promise<void> {
-  const http = new httpm.HttpClient("harbor-login-action", [new am.BearerCredentialHandler(opts.deleteToken)]);
+  const http = new httpm.HttpClient("roboteer-action", [new am.BearerCredentialHandler(opts.deleteToken)]);
 
   return retry(async () => {
     const resp = await http.del(
@@ -63,7 +63,7 @@ export function deleteRobotAccount(opts: {deleteToken: string; robotId: number; 
     const mimeType = contentMimeType(resp.message.headers[httpm.Headers.ContentType]);
     if (mimeType === "text/html") {
       throw new Error(
-        `Expected ${httpm.MediaTypes.ApplicationJson} response, but got HTML response.\n\nWe are probably talking to Harbor when we should be talking to harbor-roboteer. The harbor-roboteer server will never respond with HTML.`,
+        `Expected ${httpm.MediaTypes.ApplicationJson} response, but got HTML response.\n\nWe are probably talking to Harbor or some other service when we should be talking to roboteer. The roboteer server will never respond with HTML.`,
       );
     }
     if (statusCode < 200 || statusCode >= 300) {
@@ -80,15 +80,13 @@ export function deleteRobotAccount(opts: {deleteToken: string; robotId: number; 
 }
 
 // Same check as `docker login` and `helm registry login`
-export function testRegistryLogin(opts: {harborUrl: string; username: string; password: string}): Promise<void> {
-  const http = new httpm.HttpClient(
-    "harbor-login-action",
-    [new am.BasicCredentialHandler(opts.username, opts.password)],
-    {allowRedirects: false},
-  );
+export function testRegistryLogin(opts: {url: string; username: string; password: string}): Promise<void> {
+  const http = new httpm.HttpClient("roboteer-action", [new am.BasicCredentialHandler(opts.username, opts.password)], {
+    allowRedirects: false,
+  });
 
   return retry(async () => {
-    const resp = await http.get(new URL("/v2/", opts.harborUrl).toString());
+    const resp = await http.get(new URL("/v2/", opts.url).toString());
     const body = await resp.readBody();
     const statusCode = resp.message.statusCode ?? 0;
     if (statusCode < 200 || statusCode >= 300) {
