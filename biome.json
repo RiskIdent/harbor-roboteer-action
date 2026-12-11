@@ -15,7 +15,13 @@
     "expand": "auto",
     "useEditorconfig": true
   },
-  "linter": { "enabled": true, "rules": { "preset": "none" } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "nursery": { "noFloatingPromises": "error" }
+    }
+  },
   "javascript": {
     "formatter": {
       "lineWidth": 120,

@@ -30,18 +30,20 @@ let child_process = require("child_process");
 let path = require("path");
 let assert = require("assert");
 require("timers");
-let fs_promises = require("fs/promises");
-let os$2 = __toESM(os, 1);
-os = __toESM(os);
+let node_fs_promises = require("node:fs/promises");
+let node_os = require("node:os");
+let node_path = require("node:path");
+os = __toESM(os, 1);
 crypto = __toESM(crypto, 1);
 fs = __toESM(fs, 1);
 http = __toESM(http, 1);
 https = __toESM(https, 1);
 events = __toESM(events, 1);
 child_process = __toESM(child_process, 1);
-__toESM(path, 1);
-path = __toESM(path);
-fs_promises = __toESM(fs_promises);
+path = __toESM(path, 1);
+node_fs_promises = __toESM(node_fs_promises);
+node_os = __toESM(node_os);
+node_path = __toESM(node_path);
 // node_modules/@actions/core/lib/utils.js
 /**
 * Sanitizes an input into a string so it can be passed into issueCommand safely
@@ -105,7 +107,7 @@ function toCommandProperties(annotationProperties) {
 */
 function issueCommand(command, properties, message) {
 	const cmd = new Command(command, properties, message);
-	process.stdout.write(cmd.toString() + os$2.EOL);
+	process.stdout.write(cmd.toString() + os.EOL);
 }
 function issue(name, message = "") {
 	issueCommand(name, {}, message);
@@ -147,14 +149,14 @@ function issueFileCommand(command, message) {
 	const filePath = process.env[`GITHUB_${command}`];
 	if (!filePath) throw new Error(`Unable to find environment variable for file command ${command}`);
 	if (!fs.existsSync(filePath)) throw new Error(`Missing file at path: ${filePath}`);
-	fs.appendFileSync(filePath, `${toCommandValue(message)}${os$2.EOL}`, { encoding: "utf8" });
+	fs.appendFileSync(filePath, `${toCommandValue(message)}${os.EOL}`, { encoding: "utf8" });
 }
 function prepareKeyValueMessage(key, value) {
 	const delimiter = `ghadelimiter_${crypto.randomUUID()}`;
 	const convertedValue = toCommandValue(value);
 	if (key.includes(delimiter)) throw new Error(`Unexpected input: name should not contain the delimiter "${delimiter}"`);
 	if (convertedValue.includes(delimiter)) throw new Error(`Unexpected input: value should not contain the delimiter "${delimiter}"`);
-	return `${key}<<${delimiter}${os$2.EOL}${convertedValue}${os$2.EOL}${delimiter}`;
+	return `${key}<<${delimiter}${os.EOL}${convertedValue}${os.EOL}${delimiter}`;
 }
 // node_modules/@actions/http-client/lib/proxy.js
 function getProxyUrl(reqUrl) {
@@ -17005,7 +17007,7 @@ var Summary = class {
 	* @returns {Summary} summary instance
 	*/
 	addEOL() {
-		return this.addRaw(os$2.EOL);
+		return this.addRaw(os.EOL);
 	}
 	/**
 	* Adds an HTML codeblock to the summary buffer
@@ -17198,8 +17200,8 @@ function mkdirP(fsPath) {
 process.platform;
 events.EventEmitter;
 events.EventEmitter;
-os$2.default.platform();
-os$2.default.arch();
+os.default.platform();
+os.default.arch();
 // node_modules/@actions/core/lib/core.js
 var __awaiter = function(thisArg, _arguments, P, generator) {
 	function adopt(value) {
@@ -17323,7 +17325,7 @@ function getBooleanInput(name, options) {
 */
 function setOutput(name, value) {
 	if (process.env["GITHUB_OUTPUT"] || "") return issueFileCommand("OUTPUT", prepareKeyValueMessage(name, value));
-	process.stdout.write(os$2.EOL);
+	process.stdout.write(os.EOL);
 	issueCommand("set-output", { name }, toCommandValue(value));
 }
 /**
@@ -17363,7 +17365,7 @@ function warning(message, properties = {}) {
 * @param message info message
 */
 function info(message) {
-	process.stdout.write(message + os$2.EOL);
+	process.stdout.write(message + os.EOL);
 }
 /**
 * Begin an output group.
@@ -17427,26 +17429,26 @@ function getIDToken(aud) {
 }
 // src/util/auth-setup.ts
 async function setupDockerAuth(host, basicAuth) {
-	injectDockerAuthIntoFile(path.join(os.homedir(), ".docker", "config.json"), {
+	await injectDockerAuthIntoFile(node_path.join(node_os.homedir(), ".docker", "config.json"), {
 		host,
 		basicAuth
 	});
 }
 async function setupHelmAuth(host, basicAuth) {
-	injectDockerAuthIntoFile(path.join(os.homedir(), ".config", "helm", "registry", "config.json"), {
+	await injectDockerAuthIntoFile(node_path.join(node_os.homedir(), ".config", "helm", "registry", "config.json"), {
 		host,
 		basicAuth
 	});
 }
 async function injectDockerAuthIntoFile(file, auth) {
-	await mkdirP(path.dirname(file));
+	await mkdirP(node_path.dirname(file));
 	await writeJsonFile(file, injectDockerAuth(await tryReadJsonFile(file), auth));
 }
 function injectDockerAuth(previousFile, auth) {
-	previousFile = !previousFile || Array.isArray(previousFile) ? {} : previousFile;
-	previousFile.auths = previousFile.auths || {};
-	previousFile.auths[auth.host] = { auth: auth.basicAuth };
-	return previousFile;
+	const config = previousFile && typeof previousFile === "object" && !Array.isArray(previousFile) ? previousFile : {};
+	config.auths = config.auths || {};
+	config.auths[auth.host] = { auth: auth.basicAuth };
+	return config;
 }
 async function tryReadJsonFile(file) {
 	if (!(await tryReadFile(file)).trim()) return null;
@@ -17454,13 +17456,13 @@ async function tryReadJsonFile(file) {
 }
 async function tryReadFile(file) {
 	try {
-		return await fs_promises.readFile(file, { encoding: "utf8" });
+		return await node_fs_promises.readFile(file, { encoding: "utf8" });
 	} catch {
 		return "";
 	}
 }
 function writeJsonFile(file, data) {
-	return fs_promises.writeFile(file, JSON.stringify(data, null, 2));
+	return node_fs_promises.writeFile(file, JSON.stringify(data, null, 2));
 }
 // src/util/roboteer.ts
 function createRobotAccount(opts) {
@@ -17470,11 +17472,11 @@ function createRobotAccount(opts) {
 		const body = await resp.readBody();
 		const statusCode = resp.message.statusCode ?? 0;
 		const mimeType = contentMimeType(resp.message.headers[Headers.ContentType]);
-		if (mimeType == "text/html") throw new Error(`Expected ${MediaTypes.ApplicationJson} response, but got HTML response.\n\nWe are probably talking to Harbor when we should be talking to harbor-roboteer. The harbor-roboteer server will never respond with HTML.`);
+		if (mimeType === "text/html") throw new Error(`Expected ${MediaTypes.ApplicationJson} response, but got HTML response.\n\nWe are probably talking to Harbor when we should be talking to harbor-roboteer. The harbor-roboteer server will never respond with HTML.`);
 		if (statusCode < 200 || statusCode >= 300) throw new Error(`Failed to create robot account. HTTP status ${statusCode} ${resp.message.statusMessage ?? "unknown"}, response body: ${errorFromBody(body, mimeType)}\n\nSee the logs on harbor-roboteer for more information, or contact your system administrators.`);
-		if (mimeType != MediaTypes.ApplicationJson) throw new Error(`Expected ${MediaTypes.ApplicationJson} response, but got ${mimeType || "none"}`);
+		if (mimeType !== MediaTypes.ApplicationJson) throw new Error(`Expected ${MediaTypes.ApplicationJson} response, but got ${mimeType || "none"}`);
 		const obj = JSON.parse(body);
-		if (!obj.deleteToken || !obj.robot || !obj.robot.id || !obj.robot.username || !obj.robot.password) throw new Error(`Incomplete response. Missing fields`);
+		if (!obj.deleteToken || !obj.robot?.id || !obj.robot.username || !obj.robot.password) throw new Error(`Incomplete response. Missing fields`);
 		return obj;
 	});
 }
@@ -17485,7 +17487,7 @@ function deleteRobotAccount(opts) {
 		const body = await resp.readBody();
 		const statusCode = resp.message.statusCode ?? 0;
 		const mimeType = contentMimeType(resp.message.headers[Headers.ContentType]);
-		if (mimeType == "text/html") throw new Error(`Expected ${MediaTypes.ApplicationJson} response, but got HTML response.\n\nWe are probably talking to Harbor when we should be talking to harbor-roboteer. The harbor-roboteer server will never respond with HTML.`);
+		if (mimeType === "text/html") throw new Error(`Expected ${MediaTypes.ApplicationJson} response, but got HTML response.\n\nWe are probably talking to Harbor when we should be talking to harbor-roboteer. The harbor-roboteer server will never respond with HTML.`);
 		if (statusCode < 200 || statusCode >= 300) throw new Error(`Failed to delete robot account. HTTP status ${statusCode} ${resp.message.statusMessage ?? "unknown"}, response body: ${errorFromBody(body, mimeType)}`);
 		if (statusCode !== 204) warning(`Expected HTTP status 204 No Content when deleting robot account, but got ${resp.message.statusCode} ${resp.message.statusMessage}`);
 	});
@@ -17508,8 +17510,8 @@ function errorFromBody(body, mimeType) {
 		case "application/json": return "(body is JSON, refusing to log it for brevity)";
 		case "application/problem+json": return tryParseProblem(body);
 		default:
-			if (mimeType == "" && body == "") return "(no body)";
-			return `(unknown content type: "${mimeType}") ${body.length < 500 ? body : body.substring(0, 500) + "... (trimmed)"}`;
+			if (mimeType === "" && body === "") return "(no body)";
+			return `(unknown content type: "${mimeType}") ${body.length < 500 ? body : `${body.substring(0, 500)}... (trimmed)`}`;
 	}
 }
 function contentMimeType(contentType) {
@@ -17533,7 +17535,7 @@ async function retry(func) {
 	const ATTEMPTS = 5;
 	let delayMs = 1e3;
 	let lastErr;
-	for (var attempt = 0; attempt < ATTEMPTS; attempt++) {
+	for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
 		if (attempt > 0) {
 			warning(`Operation failed. Retrying in ${delayMs}ms`);
 			await sleep(delayMs);
@@ -17656,5 +17658,5 @@ async function cleanup() {
 		setFailed(`Failed to delete robot account: ${e}`);
 	}
 }
-if (isPost) cleanup();
-else main();
+if (isPost) cleanup().catch((e) => setFailed(`${e}`));
+else main().catch((e) => setFailed(`${e}`));

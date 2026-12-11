@@ -97,7 +97,7 @@ async function cleanup() {
 }
 
 if (isPost) {
-  cleanup();
+  cleanup().catch(e => core.setFailed(`${e}`));
 } else {
-  main();
+  main().catch(e => core.setFailed(`${e}`));
 }
