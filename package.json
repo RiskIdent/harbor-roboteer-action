@@ -4,10 +4,11 @@
   "main": "src/main.ts",
   "keywords": [],
   "scripts": {
-    "build": "rolldown src/index.ts -d dist -f cjs --no-sourcemap",
+    "build": "rolldown src/index.ts -d dist -f cjs --no-sourcemap && eclint -fix dist/index.js",
     "format": "biome format --write",
     "format-check": "biome format",
-    "all": "npm run format && npm run build"
+    "lint": "biome lint",
+    "all": "npm run format && npm run lint && npm run build"
   },
   "dependencies": {
     "@actions/core": "^3.0.0",

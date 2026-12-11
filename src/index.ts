@@ -1,6 +1,6 @@
 import * as core from "@actions/core";
 import {setupDockerAuth, setupHelmAuth} from "./util/auth-setup";
-import {createRobotAccount, deleteRobotAccount} from "./util/roboteer";
+import {createRobotAccount, deleteRobotAccount, testRegistryLogin} from "./util/roboteer";
 import {addCleanupState, getCleanupStates, isPost} from "./util/state-helpers";
 
 interface Inputs {
@@ -53,15 +53,22 @@ async function main() {
 
     addCleanupState({deleteToken: resp.deleteToken, robotId: resp.robot.id});
 
-    if (input.setupDockerAuth) {
+    if (input.setupDockerAuth || input.setupHelmAuth) {
       const harborHostname = new URL(input.harborUrl).hostname;
-      core.info(`Adding auth for '${harborHostname}' to ~/.docker/config.json`);
-      setupDockerAuth(harborHostname, basicAuth);
-    }
-    if (input.setupHelmAuth) {
-      const harborHostname = new URL(input.harborUrl).hostname;
-      core.info(`Adding auth for '${harborHostname}' to ~/.config/helm/registry/config.json`);
-      setupHelmAuth(harborHostname, basicAuth);
+      if (input.setupDockerAuth) {
+        core.info(`Adding auth for '${harborHostname}' to ~/.docker/config.json`);
+        await setupDockerAuth(harborHostname, basicAuth);
+      }
+      if (input.setupHelmAuth) {
+        core.info(`Adding auth for '${harborHostname}' to ~/.config/helm/registry/config.json`);
+        await setupHelmAuth(harborHostname, basicAuth);
+      }
+      core.info(`Testing credentials against '${input.harborUrl}'`);
+      await testRegistryLogin({
+        harborUrl: input.harborUrl,
+        username: resp.robot.username,
+        password: resp.robot.password,
+      });
     }
   } catch (e) {
     core.setFailed(`${e}`);
@@ -90,7 +97,7 @@ async function cleanup() {
 }
 
 if (isPost) {
-  cleanup();
+  cleanup().catch(e => core.setFailed(`${e}`));
 } else {
-  main();
+  main().catch(e => core.setFailed(`${e}`));
 }
