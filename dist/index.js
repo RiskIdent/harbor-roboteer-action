@@ -17451,8 +17451,9 @@ function injectDockerAuth(previousFile, auth) {
 	return config;
 }
 async function tryReadJsonFile(file) {
-	if (!(await tryReadFile(file)).trim()) return null;
-	return JSON.parse(file);
+	const content = (await tryReadFile(file)).trim();
+	if (!content) return null;
+	return JSON.parse(content);
 }
 async function tryReadFile(file) {
 	try {

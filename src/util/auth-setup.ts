@@ -42,7 +42,7 @@ async function tryReadJsonFile(file: string): Promise<unknown> {
   if (!content) {
     return null;
   }
-  return JSON.parse(file);
+  return JSON.parse(content);
 }
 
 async function tryReadFile(file: string): Promise<string> {
