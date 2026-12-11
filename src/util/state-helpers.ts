@@ -1,6 +1,6 @@
 import * as core from "@actions/core";
 
-const CLEANUP_STATE_KEY = "harbor-roboteer-cleanup";
+const CLEANUP_STATE_KEY = "roboteer-action-cleanup";
 
 /**
  * Indicates whether the POST action is running
