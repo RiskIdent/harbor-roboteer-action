@@ -27,7 +27,7 @@ export function createRobotAccount(opts: {
     const body = await resp.readBody();
     const statusCode = resp.message.statusCode ?? 0;
     const mimeType = contentMimeType(resp.message.headers[httpm.Headers.ContentType]);
-    if (mimeType == "text/html") {
+    if (mimeType === "text/html") {
       throw new Error(
         `Expected ${httpm.MediaTypes.ApplicationJson} response, but got HTML response.\n\nWe are probably talking to Harbor or some other service when we should be talking to roboteer. The roboteer server will never respond with HTML.`,
       );
@@ -37,12 +37,12 @@ export function createRobotAccount(opts: {
         `Failed to create robot account. HTTP status ${statusCode} ${resp.message.statusMessage ?? "unknown"}, response body: ${errorFromBody(body, mimeType)}\n\nSee the logs on roboteer for more information, or contact your system administrators.`,
       );
     }
-    if (mimeType != httpm.MediaTypes.ApplicationJson) {
+    if (mimeType !== httpm.MediaTypes.ApplicationJson) {
       throw new Error(`Expected ${httpm.MediaTypes.ApplicationJson} response, but got ${mimeType || "none"}`);
     }
 
     const obj: CreateResponse = JSON.parse(body);
-    if (!obj.deleteToken || !obj.robot || !obj.robot.id || !obj.robot.username || !obj.robot.password) {
+    if (!obj.deleteToken || !obj.robot?.id || !obj.robot.username || !obj.robot.password) {
       throw new Error(`Incomplete response. Missing fields`);
     }
 
@@ -61,7 +61,7 @@ export function deleteRobotAccount(opts: {deleteToken: string; robotId: number; 
     const body = await resp.readBody();
     const statusCode = resp.message.statusCode ?? 0;
     const mimeType = contentMimeType(resp.message.headers[httpm.Headers.ContentType]);
-    if (mimeType == "text/html") {
+    if (mimeType === "text/html") {
       throw new Error(
         `Expected ${httpm.MediaTypes.ApplicationJson} response, but got HTML response.\n\nWe are probably talking to Harbor or some other service when we should be talking to roboteer. The roboteer server will never respond with HTML.`,
       );
@@ -79,6 +79,25 @@ export function deleteRobotAccount(opts: {deleteToken: string; robotId: number; 
   });
 }
 
+// Same check as `docker login` and `helm registry login`
+export function testRegistryLogin(opts: {url: string; username: string; password: string}): Promise<void> {
+  const http = new httpm.HttpClient("roboteer-action", [new am.BasicCredentialHandler(opts.username, opts.password)], {
+    allowRedirects: false,
+  });
+
+  return retry(async () => {
+    const resp = await http.get(new URL("/v2/", opts.url).toString());
+    const body = await resp.readBody();
+    const statusCode = resp.message.statusCode ?? 0;
+    if (statusCode < 200 || statusCode >= 300) {
+      const mimeType = contentMimeType(resp.message.headers[httpm.Headers.ContentType]);
+      throw new Error(
+        `Failed to log in to registry. HTTP status ${statusCode} ${resp.message.statusMessage ?? "unknown"}, response body: ${errorFromBody(body, mimeType)}`,
+      );
+    }
+  });
+}
+
 export function errorFromBody(body: string, mimeType: string): string {
   switch (mimeType) {
     case "text/html":
@@ -87,12 +106,13 @@ export function errorFromBody(body: string, mimeType: string): string {
       return "(body is JSON, refusing to log it for brevity)";
     case "application/problem+json":
       return tryParseProblem(body);
-    default:
-      if (mimeType == "" && body == "") {
+    default: {
+      if (mimeType === "" && body === "") {
         return "(no body)";
       }
-      const trimmed = body.length < 500 ? body : body.substring(0, 500) + "... (trimmed)";
+      const trimmed = body.length < 500 ? body : `${body.substring(0, 500)}... (trimmed)`;
       return `(unknown content type: "${mimeType}") ${trimmed}`;
+    }
   }
 }
 
@@ -126,8 +146,8 @@ function tryParseProblem(body: string): string {
 async function retry<T>(func: () => Promise<T>): Promise<T> {
   const ATTEMPTS = 5;
   let delayMs = 1000;
-  let lastErr;
-  for (var attempt = 0; attempt < ATTEMPTS; attempt++) {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
     if (attempt > 0) {
       core.warning(`Operation failed. Retrying in ${delayMs}ms`);
       await sleep(delayMs);
