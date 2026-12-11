@@ -4,7 +4,7 @@
   "main": "src/main.ts",
   "keywords": [],
   "scripts": {
-    "build": "rolldown src/index.ts -d dist -f cjs --no-sourcemap",
+    "build": "rolldown src/index.ts -d dist -f cjs --no-sourcemap && eclint -fix dist/index.js",
     "format": "biome format --write",
     "format-check": "biome format",
     "lint": "biome lint",

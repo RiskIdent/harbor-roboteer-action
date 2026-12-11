@@ -13477,7 +13477,7 @@ var require_util$2 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	IMF-fixdate  = day-name "," SP date1 SP time-of-day SP GMT
 	; fixed length/zone/capitalization subset of the format
 	; see Section 3.3 of [RFC5322]
-	
+
 	day-name     = %x4D.6F.6E ; "Mon", case-sensitive
 	/ %x54.75.65 ; "Tue", case-sensitive
 	/ %x57.65.64 ; "Wed", case-sensitive
@@ -13487,7 +13487,7 @@ var require_util$2 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	/ %x53.75.6E ; "Sun", case-sensitive
 	date1        = day SP month SP year
 	; e.g., 02 Jun 1982
-	
+
 	day          = 2DIGIT
 	month        = %x4A.61.6E ; "Jan", case-sensitive
 	/ %x46.65.62 ; "Feb", case-sensitive
@@ -13502,12 +13502,12 @@ var require_util$2 = /* @__PURE__ */ __commonJSMin(((exports, module) => {
 	/ %x4E.6F.76 ; "Nov", case-sensitive
 	/ %x44.65.63 ; "Dec", case-sensitive
 	year         = 4DIGIT
-	
+
 	GMT          = %x47.4D.54 ; "GMT", case-sensitive
-	
+
 	time-of-day  = hour ":" minute ":" second
 	; 00:00:00 - 23:59:60 (leap second)
-	
+
 	hour         = 2DIGIT
 	minute       = 2DIGIT
 	second       = 2DIGIT
@@ -16760,6 +16760,24 @@ var __awaiter$8 = function(thisArg, _arguments, P, generator) {
 		step((generator = generator.apply(thisArg, _arguments || [])).next());
 	});
 };
+var BasicCredentialHandler = class {
+	constructor(username, password) {
+		this.username = username;
+		this.password = password;
+	}
+	prepareRequest(options) {
+		if (!options.headers) throw Error("The request has no headers");
+		options.headers["Authorization"] = `Basic ${Buffer.from(`${this.username}:${this.password}`).toString("base64")}`;
+	}
+	canHandleAuthentication() {
+		return false;
+	}
+	handleAuthentication() {
+		return __awaiter$8(this, void 0, void 0, function* () {
+			throw new Error("not implemented");
+		});
+	}
+};
 var BearerCredentialHandler = class {
 	constructor(token) {
 		this.token = token;
@@ -16827,8 +16845,8 @@ var OidcClient = class OidcClient {
 		return __awaiter$7(this, void 0, void 0, function* () {
 			var _a;
 			const id_token = (_a = (yield OidcClient.createHttpClient().getJson(id_token_url).catch((error) => {
-				throw new Error(`Failed to get ID Token. \n 
-        Error Code : ${error.statusCode}\n 
+				throw new Error(`Failed to get ID Token. \n
+        Error Code : ${error.statusCode}\n
         Error Message: ${error.message}`);
 			})).result) === null || _a === void 0 ? void 0 : _a.value;
 			if (!id_token) throw new Error("Response json body do not have ID Token field");
@@ -17474,6 +17492,18 @@ function deleteRobotAccount(opts) {
 		if (statusCode !== 204) warning(`Expected HTTP status 204 No Content when deleting robot account, but got ${resp.message.statusCode} ${resp.message.statusMessage}`);
 	});
 }
+function testRegistryLogin(opts) {
+	const http = new HttpClient("harbor-login-action", [new BasicCredentialHandler(opts.username, opts.password)], { allowRedirects: false });
+	return retry(async () => {
+		const resp = await http.get(new URL("/v2/", opts.harborUrl).toString());
+		const body = await resp.readBody();
+		const statusCode = resp.message.statusCode ?? 0;
+		if (statusCode < 200 || statusCode >= 300) {
+			const mimeType = contentMimeType(resp.message.headers[Headers.ContentType]);
+			throw new Error(`Failed to log in to registry. HTTP status ${statusCode} ${resp.message.statusMessage ?? "unknown"}, response body: ${errorFromBody(body, mimeType)}`);
+		}
+	});
+}
 function errorFromBody(body, mimeType) {
 	switch (mimeType) {
 		case "text/html": return "(body is HTML, refusing to log it for brevity)";
@@ -17589,15 +17619,22 @@ async function main() {
 			deleteToken: resp.deleteToken,
 			robotId: resp.robot.id
 		});
-		if (input.setupDockerAuth) {
+		if (input.setupDockerAuth || input.setupHelmAuth) {
 			const harborHostname = new URL(input.harborUrl).hostname;
-			info(`Adding auth for '${harborHostname}' to ~/.docker/config.json`);
-			await setupDockerAuth(harborHostname, basicAuth);
-		}
-		if (input.setupHelmAuth) {
-			const harborHostname = new URL(input.harborUrl).hostname;
-			info(`Adding auth for '${harborHostname}' to ~/.config/helm/registry/config.json`);
-			await setupHelmAuth(harborHostname, basicAuth);
+			if (input.setupDockerAuth) {
+				info(`Adding auth for '${harborHostname}' to ~/.docker/config.json`);
+				await setupDockerAuth(harborHostname, basicAuth);
+			}
+			if (input.setupHelmAuth) {
+				info(`Adding auth for '${harborHostname}' to ~/.config/helm/registry/config.json`);
+				await setupHelmAuth(harborHostname, basicAuth);
+			}
+			info(`Testing credentials against '${input.harborUrl}'`);
+			await testRegistryLogin({
+				harborUrl: input.harborUrl,
+				username: resp.robot.username,
+				password: resp.robot.password
+			});
 		}
 	} catch (e) {
 		setFailed(`${e}`);

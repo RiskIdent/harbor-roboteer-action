@@ -15,11 +15,11 @@ inputs:
     default: ""
 
   setup-docker-auth:
-    description: Add credentials to ~/.docker/config.json
+    description: Add credentials to ~/.docker/config.json, and verify by attempting to log in
     default: "false"
 
   setup-helm-auth:
-    description: Add credentials to ~/.config/helm/registry/config.json
+    description: Add credentials to ~/.config/helm/registry/config.json, and verify by attempting to log in
     default: "false"
 
   audience:
