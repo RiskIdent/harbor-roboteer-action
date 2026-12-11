@@ -12,8 +12,8 @@ typos = "1.51.1"
 zizmor = "1.31.1"
 
 [tasks."all"]
-description = "Format, test, and build package"
-depends = ['format', 'test', 'build']
+description = "Format, lint, test, and build package"
+depends = ['format', 'lint', 'test', 'build']
 
 [tasks."deps:node_modules"]
 description = "Install NPM dependencies"
@@ -30,6 +30,11 @@ wait_for = ['test']
 [tasks."format"]
 description = "Format all files"
 run = 'bun run format'
+depends = ['deps:node_modules']
+
+[tasks."lint"]
+description = "Lint all files"
+run = 'bun run lint'
 depends = ['deps:node_modules']
 
 [tasks."test"]
