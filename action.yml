@@ -1,5 +1,5 @@
 name: roboteer-action
-description: Login to via Roboteer
+description: Log in via Roboteer
 author: Platform team
 inputs:
   url:
