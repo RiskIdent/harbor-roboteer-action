@@ -4,7 +4,7 @@ import * as am from "@actions/http-client/lib/auth";
 
 interface CreateResponse {
   robot: {
-    id: number;
+    id: number | string;
     username: string;
     password: string;
   };
