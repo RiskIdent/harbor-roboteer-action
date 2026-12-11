@@ -16,7 +16,7 @@ if (!isPost) {
 
 interface CleanupState {
   deleteToken: string;
-  robotId: number;
+  robotId: number | string;
 }
 
 export function addCleanupState(state: CleanupState) {

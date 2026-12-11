@@ -50,7 +50,11 @@ export function createRobotAccount(opts: {
   });
 }
 
-export function deleteRobotAccount(opts: {deleteToken: string; robotId: number; roboteerUrl: string}): Promise<void> {
+export function deleteRobotAccount(opts: {
+  deleteToken: string;
+  robotId: number | string;
+  roboteerUrl: string;
+}): Promise<void> {
   const http = new httpm.HttpClient("roboteer-action", [new am.BearerCredentialHandler(opts.deleteToken)]);
 
   return retry(async () => {
